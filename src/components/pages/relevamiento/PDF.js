@@ -1,6 +1,7 @@
 import React from "react";
 import { Document, Page, Text, View, StyleSheet } from "@react-pdf/renderer";
 import Formato from "components/helpers/Formato";
+import { cargoInspector, respuestaAccesibilidad, respuestaSiNo } from "./relevamientoFormatters";
 
 // Estilos para el PDF
 const styles = StyleSheet.create({
@@ -69,13 +70,6 @@ const styles = StyleSheet.create({
 	detalleValue: {
 		width: "65%",
 	},
-	observaciones: {
-		marginTop: 5,
-		padding: 5,
-		backgroundColor: "#fffacd",
-		fontSize: 7,
-		fontStyle: "italic",
-	},
 	footer: {
 		position: "absolute",
 		bottom: 15,
@@ -96,33 +90,22 @@ const styles = StyleSheet.create({
 	},
 });
 
-const DetalleItem = ({ label, value }) => (
+const DetalleItem = ({ label, value, emptyValue = "-" }) => (
 	<View style={styles.detalleRow}>
 		<Text style={styles.detalleLabel}>{label}:</Text>
-		<Text style={styles.detalleValue}>{value || "-"}</Text>
+		<Text style={styles.detalleValue}>{value == null || value === "" ? emptyValue : value}</Text>
 	</View>
 );
 
-const cargoInspector = (cargo) => {
-	switch (cargo) {
-		case "G": return "SEC.GENERAL";
-		case "A": return "SEC.ADJUNTO";
-		case "C": return "SEC.ACTAS";
-		case "S": return "SEC.ACC.SOC";
-		case "T": return "TESORERO";
-		case "D": return "DELEGADO";
-		default: return "-";
-	}
-};
+const esSi = (value) => String(value ?? "").trim().toUpperCase() === "S";
+const siNo = (value) => esSi(value) ? "SI" : String(value ?? "").trim().toUpperCase() === "N" ? "NO" : null;
+const estadoVivienda = (value) => ({ B: "BUENA", M: "MALA", A: "ACEPTABLE" }[String(value ?? "").trim().toUpperCase()] ?? null);
+const valorHabitacional = (item, value) => esSi(item.viveEnElLugar) ? value : null;
 
 const PDF = ({ data = [], filtros = {} }) => {
 	const now = new Date();
 	const fechaImpresion = Formato.Fecha(now);
 	const horaImpresion = now.toLocaleTimeString("es-AR");
-
-	console.log("PDF Component - Datos recibidos:", data);
-	console.log("PDF Component - Cantidad de registros:", data.length);
-	console.log("PDF Component - Primer registro completo:", JSON.stringify(data[0], null, 2));
 
 	return (
 		<Document>
@@ -185,7 +168,7 @@ const PDF = ({ data = [], filtros = {} }) => {
 						<DetalleItem label="Localidad" value={item.establecimientoLocalidad} />
 						<DetalleItem label="Botiquín" value={item.establecimientoBotiquin === "S" ? "SI" : "NO"} />
 						<DetalleItem label="Baños" value={item.establecimientoBanos === "S" ? `SI - ${item.establecimientoBanosUbicacion === "A" ? "Afuera" : "Adentro"}` : "NO"} />
-						<DetalleItem label="Área Descanso" value={item.establecimientoAreaDescansoEquipada === "S" ? "SI" : "NO"} />
+						<DetalleItem label="Accesibilidad" value={respuestaAccesibilidad(item.establecimientoAreaDescansoEquipada)} />
 						<DetalleItem label="Electricidad" value={item.establecimientoServiciosElectricidad === "S" ? `SI - ${item.establecimientoServiciosElectricidadTipo === "S" ? "Genset" : "De red"}` : "NO"} />
 						<DetalleItem label="Gas" value={`${item.establecimientoServiciosGas === "S" ? "SI" : "NO"} - ${item.establecimientoServiciosGasTipo === "X" ? "Garrafa" : "De red"}`} />
 						<DetalleItem label="Agua Potable" value={item.establecimientoServiciosAguaPotable === "S" ? "SI" : "NO"} />
@@ -198,37 +181,24 @@ const PDF = ({ data = [], filtros = {} }) => {
 						<DetalleItem label="Equipamiento" value={item.equipamiento === "S" ? "SI" : "NO"} />
 						<DetalleItem label="Indumentaria" value={item.indumentariaTrab === "S" ? "SI" : "NO"} />
 						<DetalleItem label="Jornada Horario" value={item.jornadaHorarioDescripcion} />
+						<DetalleItem label="Observaciones" value={item.observacionesCondicionLaboral ?? item.observacionCondicionLaboral} />
 						
 						{/* Condiciones Habitacionales */}
 						<Text style={styles.seccionTitulo}>CONDICIONES HABITACIONALES DEL TRABAJADOR</Text>
-						<DetalleItem label="Estado Vivienda" value={item.estadoVivienda === "B" ? "BUENA" : item.estadoVivienda === "M" ? "MALA" : "ACEPTABLE"} />
-						<DetalleItem label="Cantidad Integrantes" value={item.cantidadIntegrantesVivienda} />
-						<DetalleItem label="Electricidad" value={item.serviciosElectricidad === "S" ? "SI" : "NO"} />
-						<DetalleItem label="Gas" value={item.serviciosGas === "S" ? "SI" : "NO"} />
-						<DetalleItem label="Agua Potable" value={item.serviciosAguaPotable === "S" ? "SI" : "NO"} />
-						<DetalleItem label="Internet" value={item.serviciosInternet === "S" ? "SI" : "NO"} />
-						<DetalleItem label="Pareja" value={item.pareja === "s" ? "SI" : "NO"} />
-						<DetalleItem label="Pareja Trabaja" value={item.parejaTrabaja === "s" ? "SI" : item.pareja === "s" ? "NO" : "-"} />
-						<DetalleItem label="Hijos" value={item.hijos === "s" ? "SI" : "NO"} />
-						<DetalleItem label="Hijos Mayores" value={item.hijosMayores === "s" ? "SI" : item.hijos === "s" ? "NO" : "-"} />
-						<DetalleItem label="Hijos Mayores Trabajan" value={item.hijosMayoresTrabajan === "s" ? "SI" : item.hijosMayores === "s" ? "NO" : "-"} />
-						<DetalleItem label="Hijos Menores Escolarizados" value={item.hijosMenoresEscolarizados === "s" ? "SI" : "-"} />
-
-						{/* Observaciones */}
-						{(item.observacionCondicionLaboral || item.observacionesCondicionHabitacional) && (
-							<View style={styles.observaciones}>
-								{item.observacionCondicionLaboral && (
-									<Text style={{ marginBottom: 3 }}>
-										<Text style={{ fontWeight: "bold" }}>Obs. Cond. Laboral:</Text> {item.observacionCondicionLaboral}
-									</Text>
-								)}
-								{item.observacionesCondicionHabitacional && (
-									<Text>
-										<Text style={{ fontWeight: "bold" }}>Obs. Cond. Habitacional:</Text> {item.observacionesCondicionHabitacional}
-									</Text>
-								)}
-							</View>
-						)}
+						<DetalleItem label="¿Vive en el lugar?" value={respuestaSiNo(item.viveEnElLugar)} />
+						<DetalleItem label="Estado Vivienda" value={valorHabitacional(item, estadoVivienda(item.estadoVivienda))} emptyValue="" />
+						<DetalleItem label="Cantidad Integrantes" value={valorHabitacional(item, item.cantidadIntegrantesVivienda)} emptyValue="" />
+						<DetalleItem label="Electricidad" value={valorHabitacional(item, siNo(item.serviciosElectricidad))} emptyValue="" />
+						<DetalleItem label="Gas" value={valorHabitacional(item, siNo(item.serviciosGas))} emptyValue="" />
+						<DetalleItem label="Agua Potable" value={valorHabitacional(item, siNo(item.serviciosAguaPotable))} emptyValue="" />
+						<DetalleItem label="Internet" value={valorHabitacional(item, siNo(item.serviciosInternet))} emptyValue="" />
+						<DetalleItem label="Pareja" value={valorHabitacional(item, siNo(item.pareja))} emptyValue="" />
+						<DetalleItem label="Pareja Trabaja" value={valorHabitacional(item, siNo(item.parejaTrabaja))} emptyValue="" />
+						<DetalleItem label="Hijos" value={valorHabitacional(item, siNo(item.hijos))} emptyValue="" />
+						<DetalleItem label="Hijos Mayores" value={valorHabitacional(item, siNo(item.hijosMayores))} emptyValue="" />
+						<DetalleItem label="Hijos Mayores Trabajan" value={valorHabitacional(item, siNo(item.hijosMayoresTrabajan))} emptyValue="" />
+						<DetalleItem label="Hijos Menores Escolarizados" value={valorHabitacional(item, siNo(item.hijosMenoresEscolarizados))} emptyValue="" />
+						<DetalleItem label="Observaciones" value={item.observacionesCondicionHabitacional} emptyValue="" />
 					</View>
 				))}
 
