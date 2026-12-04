@@ -8,9 +8,9 @@ import Formato from "components/helpers/Formato";
 import SearchSelectMaterial, { mapOptions } from "components/ui/Select/SearchSelectMaterial";
 import DateTimePicker from "components/ui/DateTimePicker/DateTimePicker";
 import Table from "components/ui/Table/Table";
-import Documentacion from "components/Documentacion/Documentacion";
+import Documentacion from "components/documentacion/Documentacion";
 import modalCss from "components/ui/Modal/Modal.module.css";
-import css from "../app/Denuncias/DenunciasForm.module.css";
+import css from "../app/denuncias/DenunciasForm.module.css";
 import { destinosEstado, ESTADOS_RELEVAMIENTO } from "./relevamientoGestionAdapter";
 import RelevamientoGeoubicacion from "./RelevamientoGeoubicacion";
 
