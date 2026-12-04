@@ -112,13 +112,14 @@ const useAutoridades = () => {
 
 	useEffect(() => {
 		if (!list.loading) return;
+		const soloVigentes = list.params.soloVigentes ?? checked;
 		pushQuery(
 			{
 			action: "GetList",
 			params: {
 				...list.params,
-				SoloActivos: false,
-				SoloVigentes: false,
+				soloVigentes,
+				SoloActivos: soloVigentes,
 				//pageIndex: list.pagination.index,
 				//pageSize: list.pagination.size,
 			},
@@ -150,7 +151,7 @@ const useAutoridades = () => {
 					selection: { ...selectionDef },
 				})),
 		});
-	}, [pushQuery, list]);
+	}, [pushQuery, list, checked]);
 
 
 
@@ -516,7 +517,7 @@ const useAutoridades = () => {
 	  setList((o) => ({
 		...o,
 		loading: "Cargando...",
-		params: { ...list.params, soloVigentes: event.target.checked },
+		params: { ...o.params, soloVigentes: event.target.checked },
 		data: [],
 	}));
 	};
