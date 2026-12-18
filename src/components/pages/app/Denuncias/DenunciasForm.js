@@ -2323,6 +2323,7 @@ const DenunciasForm = ({ data = {}, readOnly = false, onClose = () => { }, onCha
 									}}
 									freeSolo={false}
 									inputReadOnly={true}
+									autocompleteProps={{ filterOptions: (options) => options }}
 									onTextChange={() => { }}
 								/>
 							</Grid>
